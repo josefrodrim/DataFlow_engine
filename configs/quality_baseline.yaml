@@ -1,0 +1,14 @@
+# Generic baseline for the synthetic inventory dataset.
+rules:
+  - type: row_count
+    min: 1
+  - type: no_duplicates
+    severity: warning
+  - type: not_null
+    columns: [record_id, sku, warehouse_id]
+  - type: unique
+    columns: [record_id]
+  - type: range
+    column: quantity
+    min: 0
+    severity: warning

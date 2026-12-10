@@ -1,0 +1,1558 @@
+{
+  "$defs": {
+    "AggregateOp": {
+      "additionalProperties": false,
+      "description": "Group by ``group_by`` (or the whole dataset when empty) and aggregate.",
+      "properties": {
+        "op": {
+          "const": "aggregate",
+          "default": "aggregate",
+          "title": "Op",
+          "type": "string"
+        },
+        "group_by": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Group By",
+          "type": "array"
+        },
+        "aggregations": {
+          "items": {
+            "$ref": "#/$defs/Aggregation"
+          },
+          "minItems": 1,
+          "title": "Aggregations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "aggregations"
+      ],
+      "title": "AggregateOp",
+      "type": "object"
+    },
+    "Aggregation": {
+      "additionalProperties": false,
+      "properties": {
+        "column": {
+          "title": "Column",
+          "type": "string"
+        },
+        "func": {
+          "enum": [
+            "sum",
+            "mean",
+            "min",
+            "max",
+            "count",
+            "n_unique",
+            "median",
+            "std",
+            "first",
+            "last"
+          ],
+          "title": "Func",
+          "type": "string"
+        },
+        "alias": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Alias"
+        }
+      },
+      "required": [
+        "column",
+        "func"
+      ],
+      "title": "Aggregation",
+      "type": "object"
+    },
+    "AllowedValuesRule": {
+      "additionalProperties": false,
+      "description": "Every non-null value must be one of ``values``.",
+      "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "severity": {
+          "default": "error",
+          "enum": [
+            "error",
+            "warning"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "type": {
+          "const": "allowed_values",
+          "default": "allowed_values",
+          "title": "Type",
+          "type": "string"
+        },
+        "column": {
+          "title": "Column",
+          "type": "string"
+        },
+        "values": {
+          "items": {},
+          "minItems": 1,
+          "title": "Values",
+          "type": "array"
+        }
+      },
+      "required": [
+        "column",
+        "values"
+      ],
+      "title": "AllowedValuesRule",
+      "type": "object"
+    },
+    "CastOp": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "cast",
+          "default": "cast",
+          "title": "Op",
+          "type": "string"
+        },
+        "columns": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "minProperties": 1,
+          "title": "Columns",
+          "type": "object"
+        },
+        "strict": {
+          "default": true,
+          "title": "Strict",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "columns"
+      ],
+      "title": "CastOp",
+      "type": "object"
+    },
+    "DeduplicateOp": {
+      "additionalProperties": false,
+      "description": "Remove duplicate rows (optionally considering only ``subset`` columns).\n\n``keep=\"first\"``/``\"last\"`` refer to input order on the Polars backend. On the\nDuckDB backend set ``order_by`` to make \"first\"/\"last\" deterministic.",
+      "properties": {
+        "op": {
+          "const": "deduplicate",
+          "default": "deduplicate",
+          "title": "Op",
+          "type": "string"
+        },
+        "subset": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Subset"
+        },
+        "keep": {
+          "default": "first",
+          "enum": [
+            "first",
+            "last",
+            "any"
+          ],
+          "title": "Keep",
+          "type": "string"
+        },
+        "order_by": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Order By"
+        }
+      },
+      "title": "DeduplicateOp",
+      "type": "object"
+    },
+    "DeriveOp": {
+      "additionalProperties": false,
+      "description": "Add or replace columns from SQL expressions: ``{new_column: \"a * b\"}``.",
+      "properties": {
+        "op": {
+          "const": "derive",
+          "default": "derive",
+          "title": "Op",
+          "type": "string"
+        },
+        "columns": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "minProperties": 1,
+          "title": "Columns",
+          "type": "object"
+        }
+      },
+      "required": [
+        "columns"
+      ],
+      "title": "DeriveOp",
+      "type": "object"
+    },
+    "DropNullsOp": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "drop_nulls",
+          "default": "drop_nulls",
+          "title": "Op",
+          "type": "string"
+        },
+        "columns": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Columns"
+        }
+      },
+      "title": "DropNullsOp",
+      "type": "object"
+    },
+    "DropOp": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "drop",
+          "default": "drop",
+          "title": "Op",
+          "type": "string"
+        },
+        "columns": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Columns",
+          "type": "array"
+        }
+      },
+      "required": [
+        "columns"
+      ],
+      "title": "DropOp",
+      "type": "object"
+    },
+    "FileFormat": {
+      "description": "Supported dataset file formats.",
+      "enum": [
+        "csv",
+        "json",
+        "jsonl",
+        "parquet"
+      ],
+      "title": "FileFormat",
+      "type": "string"
+    },
+    "FillNullOp": {
+      "additionalProperties": false,
+      "description": "Replace nulls with constants (``values``) or a column statistic (``strategy``).",
+      "properties": {
+        "op": {
+          "const": "fill_null",
+          "default": "fill_null",
+          "title": "Op",
+          "type": "string"
+        },
+        "values": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Values"
+        },
+        "strategy": {
+          "anyOf": [
+            {
+              "enum": [
+                "mean",
+                "min",
+                "max",
+                "zero"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Strategy"
+        },
+        "columns": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Columns"
+        }
+      },
+      "title": "FillNullOp",
+      "type": "object"
+    },
+    "FilterOp": {
+      "additionalProperties": false,
+      "description": "Keep rows for which the SQL boolean expression is true.",
+      "properties": {
+        "op": {
+          "const": "filter",
+          "default": "filter",
+          "title": "Op",
+          "type": "string"
+        },
+        "expr": {
+          "minLength": 1,
+          "title": "Expr",
+          "type": "string"
+        }
+      },
+      "required": [
+        "expr"
+      ],
+      "title": "FilterOp",
+      "type": "object"
+    },
+    "JoinOp": {
+      "additionalProperties": false,
+      "description": "Join the current dataset (left) with another named dataset (right).\n\nRight-side columns that clash with left-side columns get ``suffix`` appended.\nThe right join key is dropped when ``left_on``/``right_on`` differ; for ``full``\njoins the key columns are coalesced.",
+      "properties": {
+        "op": {
+          "const": "join",
+          "default": "join",
+          "title": "Op",
+          "type": "string"
+        },
+        "right": {
+          "minLength": 1,
+          "title": "Right",
+          "type": "string"
+        },
+        "on": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "On"
+        },
+        "left_on": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Left On"
+        },
+        "right_on": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Right On"
+        },
+        "how": {
+          "default": "inner",
+          "enum": [
+            "inner",
+            "left",
+            "right",
+            "full",
+            "semi",
+            "anti",
+            "cross"
+          ],
+          "title": "How",
+          "type": "string"
+        },
+        "suffix": {
+          "default": "_right",
+          "title": "Suffix",
+          "type": "string"
+        }
+      },
+      "required": [
+        "right"
+      ],
+      "title": "JoinOp",
+      "type": "object"
+    },
+    "LimitOp": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "limit",
+          "default": "limit",
+          "title": "Op",
+          "type": "string"
+        },
+        "n": {
+          "minimum": 0,
+          "title": "N",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "n"
+      ],
+      "title": "LimitOp",
+      "type": "object"
+    },
+    "NoDuplicatesRule": {
+      "additionalProperties": false,
+      "description": "Duplicate records: fails when identical rows (over ``subset``) appear twice.",
+      "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "severity": {
+          "default": "error",
+          "enum": [
+            "error",
+            "warning"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "type": {
+          "const": "no_duplicates",
+          "default": "no_duplicates",
+          "title": "Type",
+          "type": "string"
+        },
+        "subset": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Subset"
+        }
+      },
+      "title": "NoDuplicatesRule",
+      "type": "object"
+    },
+    "NotNullRule": {
+      "additionalProperties": false,
+      "description": "Missing values: fails when the null ratio of a column exceeds ``max_null_ratio``.",
+      "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "severity": {
+          "default": "error",
+          "enum": [
+            "error",
+            "warning"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "type": {
+          "const": "not_null",
+          "default": "not_null",
+          "title": "Type",
+          "type": "string"
+        },
+        "columns": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Columns",
+          "type": "array"
+        },
+        "max_null_ratio": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Max Null Ratio",
+          "type": "number"
+        }
+      },
+      "required": [
+        "columns"
+      ],
+      "title": "NotNullRule",
+      "type": "object"
+    },
+    "PipelineSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "backend": {
+          "default": "polars",
+          "enum": [
+            "polars",
+            "duckdb"
+          ],
+          "title": "Backend",
+          "type": "string"
+        },
+        "retries": {
+          "default": 0,
+          "maximum": 10,
+          "minimum": 0,
+          "title": "Retries",
+          "type": "integer"
+        },
+        "retry_delay_seconds": {
+          "default": 0.0,
+          "maximum": 300.0,
+          "minimum": 0.0,
+          "title": "Retry Delay Seconds",
+          "type": "number"
+        },
+        "retry_backoff": {
+          "default": 2.0,
+          "maximum": 10.0,
+          "minimum": 1.0,
+          "title": "Retry Backoff",
+          "type": "number"
+        },
+        "fail_fast": {
+          "default": true,
+          "title": "Fail Fast",
+          "type": "boolean"
+        }
+      },
+      "title": "PipelineSettings",
+      "type": "object"
+    },
+    "QualityCheckConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "dataset": {
+          "title": "Dataset",
+          "type": "string"
+        },
+        "rules": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "allowed_values": "#/$defs/AllowedValuesRule",
+                "no_duplicates": "#/$defs/NoDuplicatesRule",
+                "not_null": "#/$defs/NotNullRule",
+                "range": "#/$defs/RangeRule",
+                "referential": "#/$defs/ReferentialIntegrityRule",
+                "regex": "#/$defs/RegexRule",
+                "row_count": "#/$defs/RowCountRule",
+                "schema": "#/$defs/SchemaRule",
+                "unique": "#/$defs/UniqueRule"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/SchemaRule"
+              },
+              {
+                "$ref": "#/$defs/NotNullRule"
+              },
+              {
+                "$ref": "#/$defs/UniqueRule"
+              },
+              {
+                "$ref": "#/$defs/NoDuplicatesRule"
+              },
+              {
+                "$ref": "#/$defs/RangeRule"
+              },
+              {
+                "$ref": "#/$defs/RegexRule"
+              },
+              {
+                "$ref": "#/$defs/AllowedValuesRule"
+              },
+              {
+                "$ref": "#/$defs/ReferentialIntegrityRule"
+              },
+              {
+                "$ref": "#/$defs/RowCountRule"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Rules",
+          "type": "array"
+        },
+        "on_failure": {
+          "default": "fail",
+          "enum": [
+            "fail",
+            "warn"
+          ],
+          "title": "On Failure",
+          "type": "string"
+        }
+      },
+      "required": [
+        "dataset",
+        "rules"
+      ],
+      "title": "QualityCheckConfig",
+      "type": "object"
+    },
+    "RangeRule": {
+      "additionalProperties": false,
+      "description": "Numeric range check. Null values are ignored (combine with ``not_null``).",
+      "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "severity": {
+          "default": "error",
+          "enum": [
+            "error",
+            "warning"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "type": {
+          "const": "range",
+          "default": "range",
+          "title": "Type",
+          "type": "string"
+        },
+        "column": {
+          "title": "Column",
+          "type": "string"
+        },
+        "min": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min"
+        },
+        "max": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max"
+        },
+        "inclusive": {
+          "default": true,
+          "title": "Inclusive",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "column"
+      ],
+      "title": "RangeRule",
+      "type": "object"
+    },
+    "ReadOptions": {
+      "additionalProperties": false,
+      "description": "Options controlling how a dataset is read.\n\nOptions that do not apply to a format (for example ``delimiter`` for Parquet) are\nignored by that format's reader.",
+      "properties": {
+        "delimiter": {
+          "default": ",",
+          "maxLength": 1,
+          "minLength": 1,
+          "title": "Delimiter",
+          "type": "string"
+        },
+        "encoding": {
+          "default": "utf-8",
+          "title": "Encoding",
+          "type": "string"
+        },
+        "has_header": {
+          "default": true,
+          "title": "Has Header",
+          "type": "boolean"
+        },
+        "quote_char": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "\"",
+          "title": "Quote Char"
+        },
+        "skip_rows": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Skip Rows",
+          "type": "integer"
+        },
+        "null_values": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Null Values",
+          "type": "array"
+        },
+        "infer_schema_length": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": 10000,
+          "title": "Infer Schema Length"
+        },
+        "schema_overrides": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Schema Overrides",
+          "type": "object"
+        },
+        "ignore_errors": {
+          "default": false,
+          "title": "Ignore Errors",
+          "type": "boolean"
+        },
+        "validate_encoding": {
+          "default": true,
+          "title": "Validate Encoding",
+          "type": "boolean"
+        },
+        "try_parse_dates": {
+          "default": false,
+          "title": "Try Parse Dates",
+          "type": "boolean"
+        }
+      },
+      "title": "ReadOptions",
+      "type": "object"
+    },
+    "ReferentialIntegrityRule": {
+      "additionalProperties": false,
+      "description": "Every non-null value of ``column`` must exist in ``reference.reference_column``.\n\n``reference`` names another dataset (a pipeline dataset or a file path).",
+      "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "severity": {
+          "default": "error",
+          "enum": [
+            "error",
+            "warning"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "type": {
+          "const": "referential",
+          "default": "referential",
+          "title": "Type",
+          "type": "string"
+        },
+        "column": {
+          "title": "Column",
+          "type": "string"
+        },
+        "reference": {
+          "title": "Reference",
+          "type": "string"
+        },
+        "reference_column": {
+          "title": "Reference Column",
+          "type": "string"
+        }
+      },
+      "required": [
+        "column",
+        "reference",
+        "reference_column"
+      ],
+      "title": "ReferentialIntegrityRule",
+      "type": "object"
+    },
+    "RegexRule": {
+      "additionalProperties": false,
+      "description": "Every non-null value must fully match ``pattern``.",
+      "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "severity": {
+          "default": "error",
+          "enum": [
+            "error",
+            "warning"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "type": {
+          "const": "regex",
+          "default": "regex",
+          "title": "Type",
+          "type": "string"
+        },
+        "column": {
+          "title": "Column",
+          "type": "string"
+        },
+        "pattern": {
+          "title": "Pattern",
+          "type": "string"
+        }
+      },
+      "required": [
+        "column",
+        "pattern"
+      ],
+      "title": "RegexRule",
+      "type": "object"
+    },
+    "RenameOp": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "rename",
+          "default": "rename",
+          "title": "Op",
+          "type": "string"
+        },
+        "mapping": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "minProperties": 1,
+          "title": "Mapping",
+          "type": "object"
+        }
+      },
+      "required": [
+        "mapping"
+      ],
+      "title": "RenameOp",
+      "type": "object"
+    },
+    "RowCountRule": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "severity": {
+          "default": "error",
+          "enum": [
+            "error",
+            "warning"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "type": {
+          "const": "row_count",
+          "default": "row_count",
+          "title": "Type",
+          "type": "string"
+        },
+        "min": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min"
+        },
+        "max": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max"
+        }
+      },
+      "title": "RowCountRule",
+      "type": "object"
+    },
+    "SQLOp": {
+      "additionalProperties": false,
+      "description": "Run SQL over the current dataset, addressable as ``self``.\n\nOther datasets referenced in the query must be listed in ``tables``.",
+      "properties": {
+        "op": {
+          "const": "sql",
+          "default": "sql",
+          "title": "Op",
+          "type": "string"
+        },
+        "query": {
+          "minLength": 1,
+          "title": "Query",
+          "type": "string"
+        },
+        "tables": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tables",
+          "type": "array"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "title": "SQLOp",
+      "type": "object"
+    },
+    "SchemaRule": {
+      "additionalProperties": false,
+      "description": "Expected columns and (optionally) their dtypes. Use ``\"any\"`` to skip the dtype.",
+      "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "severity": {
+          "default": "error",
+          "enum": [
+            "error",
+            "warning"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "type": {
+          "const": "schema",
+          "default": "schema",
+          "title": "Type",
+          "type": "string"
+        },
+        "columns": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "minProperties": 1,
+          "title": "Columns",
+          "type": "object"
+        },
+        "allow_extra": {
+          "default": true,
+          "title": "Allow Extra",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "columns"
+      ],
+      "title": "SchemaRule",
+      "type": "object"
+    },
+    "SelectOp": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "select",
+          "default": "select",
+          "title": "Op",
+          "type": "string"
+        },
+        "columns": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Columns",
+          "type": "array"
+        }
+      },
+      "required": [
+        "columns"
+      ],
+      "title": "SelectOp",
+      "type": "object"
+    },
+    "SinkConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "input": {
+          "title": "Input",
+          "type": "string"
+        },
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "format": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FileFormat"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "options": {
+          "$ref": "#/$defs/WriteOptions"
+        }
+      },
+      "required": [
+        "input",
+        "path"
+      ],
+      "title": "SinkConfig",
+      "type": "object"
+    },
+    "SortOp": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "sort",
+          "default": "sort",
+          "title": "Op",
+          "type": "string"
+        },
+        "by": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "By",
+          "type": "array"
+        },
+        "descending": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "items": {
+                "type": "boolean"
+              },
+              "type": "array"
+            }
+          ],
+          "default": false,
+          "title": "Descending"
+        },
+        "nulls_last": {
+          "default": true,
+          "title": "Nulls Last",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "by"
+      ],
+      "title": "SortOp",
+      "type": "object"
+    },
+    "SourceConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "format": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FileFormat"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "options": {
+          "$ref": "#/$defs/ReadOptions"
+        },
+        "streaming": {
+          "default": false,
+          "title": "Streaming",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "SourceConfig",
+      "type": "object"
+    },
+    "StepConfig": {
+      "additionalProperties": false,
+      "description": "A derived dataset: ``input`` + ``operations``, or a ``sql`` query over ``inputs``.",
+      "properties": {
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "input": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Input"
+        },
+        "operations": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "aggregate": "#/$defs/AggregateOp",
+                "cast": "#/$defs/CastOp",
+                "deduplicate": "#/$defs/DeduplicateOp",
+                "derive": "#/$defs/DeriveOp",
+                "drop": "#/$defs/DropOp",
+                "drop_nulls": "#/$defs/DropNullsOp",
+                "fill_null": "#/$defs/FillNullOp",
+                "filter": "#/$defs/FilterOp",
+                "join": "#/$defs/JoinOp",
+                "limit": "#/$defs/LimitOp",
+                "rename": "#/$defs/RenameOp",
+                "select": "#/$defs/SelectOp",
+                "sort": "#/$defs/SortOp",
+                "sql": "#/$defs/SQLOp"
+              },
+              "propertyName": "op"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/FilterOp"
+              },
+              {
+                "$ref": "#/$defs/SelectOp"
+              },
+              {
+                "$ref": "#/$defs/DropOp"
+              },
+              {
+                "$ref": "#/$defs/RenameOp"
+              },
+              {
+                "$ref": "#/$defs/SortOp"
+              },
+              {
+                "$ref": "#/$defs/DeduplicateOp"
+              },
+              {
+                "$ref": "#/$defs/DeriveOp"
+              },
+              {
+                "$ref": "#/$defs/CastOp"
+              },
+              {
+                "$ref": "#/$defs/FillNullOp"
+              },
+              {
+                "$ref": "#/$defs/DropNullsOp"
+              },
+              {
+                "$ref": "#/$defs/JoinOp"
+              },
+              {
+                "$ref": "#/$defs/AggregateOp"
+              },
+              {
+                "$ref": "#/$defs/LimitOp"
+              },
+              {
+                "$ref": "#/$defs/SQLOp"
+              }
+            ]
+          },
+          "title": "Operations",
+          "type": "array"
+        },
+        "sql": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sql"
+        },
+        "inputs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Inputs",
+          "type": "array"
+        },
+        "backend": {
+          "anyOf": [
+            {
+              "enum": [
+                "polars",
+                "duckdb"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Backend"
+        }
+      },
+      "title": "StepConfig",
+      "type": "object"
+    },
+    "UniqueRule": {
+      "additionalProperties": false,
+      "description": "Unique constraint over one or more columns (a composite key).",
+      "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "severity": {
+          "default": "error",
+          "enum": [
+            "error",
+            "warning"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "type": {
+          "const": "unique",
+          "default": "unique",
+          "title": "Type",
+          "type": "string"
+        },
+        "columns": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Columns",
+          "type": "array"
+        }
+      },
+      "required": [
+        "columns"
+      ],
+      "title": "UniqueRule",
+      "type": "object"
+    },
+    "WriteOptions": {
+      "additionalProperties": false,
+      "description": "Options controlling how a dataset is written.",
+      "properties": {
+        "compression": {
+          "default": "uncompressed",
+          "enum": [
+            "zstd",
+            "snappy",
+            "gzip",
+            "lz4",
+            "brotli",
+            "uncompressed"
+          ],
+          "title": "Compression",
+          "type": "string"
+        },
+        "partition_by": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Partition By",
+          "type": "array"
+        },
+        "delimiter": {
+          "default": ",",
+          "maxLength": 1,
+          "minLength": 1,
+          "title": "Delimiter",
+          "type": "string"
+        },
+        "include_header": {
+          "default": true,
+          "title": "Include Header",
+          "type": "boolean"
+        },
+        "overwrite": {
+          "default": true,
+          "title": "Overwrite",
+          "type": "boolean"
+        },
+        "row_group_size": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Row Group Size"
+        }
+      },
+      "title": "WriteOptions",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "pattern": "^[A-Za-z0-9_.-]+$",
+      "title": "Name",
+      "type": "string"
+    },
+    "description": {
+      "default": "",
+      "title": "Description",
+      "type": "string"
+    },
+    "version": {
+      "default": "1",
+      "title": "Version",
+      "type": "string"
+    },
+    "variables": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Variables",
+      "type": "object"
+    },
+    "settings": {
+      "$ref": "#/$defs/PipelineSettings"
+    },
+    "sources": {
+      "additionalProperties": {
+        "$ref": "#/$defs/SourceConfig"
+      },
+      "minProperties": 1,
+      "title": "Sources",
+      "type": "object"
+    },
+    "steps": {
+      "additionalProperties": {
+        "$ref": "#/$defs/StepConfig"
+      },
+      "title": "Steps",
+      "type": "object"
+    },
+    "quality": {
+      "items": {
+        "$ref": "#/$defs/QualityCheckConfig"
+      },
+      "title": "Quality",
+      "type": "array"
+    },
+    "sinks": {
+      "additionalProperties": {
+        "$ref": "#/$defs/SinkConfig"
+      },
+      "title": "Sinks",
+      "type": "object"
+    }
+  },
+  "required": [
+    "name",
+    "sources"
+  ],
+  "title": "DataFlow Engine pipeline",
+  "type": "object"
+}

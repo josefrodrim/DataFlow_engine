@@ -1,0 +1,29 @@
+# Standalone rule set for `dataflow quality`:
+#   dataflow quality examples/data/inventory.parquet --rules examples/quality/inventory_rules.yaml \
+#     --reference warehouses=examples/data/warehouses.parquet
+rules:
+  - type: schema
+    columns:
+      record_id: int64
+      sku: string
+      warehouse_id: string
+      quantity: int64
+      unit_cost: float64
+  - type: not_null
+    columns: [sku, warehouse_id]
+  - type: not_null
+    columns: [quantity]
+    max_null_ratio: 0.05
+    severity: warning
+  - type: unique
+    columns: [record_id]
+  - type: range
+    column: quantity
+    min: 0
+  - type: regex
+    column: sku
+    pattern: "SKU-[0-9]{6}"
+  - type: referential
+    column: warehouse_id
+    reference: warehouses
+    reference_column: warehouse_id

@@ -1,0 +1,11 @@
+.venv
+.git
+.dataflow
+**/__pycache__
+.pytest_cache
+.mypy_cache
+.ruff_cache
+examples/data
+examples/output
+data
+output

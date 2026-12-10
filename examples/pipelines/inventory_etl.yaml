@@ -1,0 +1,110 @@
+# yaml-language-server: $schema=../../configs/pipeline.schema.json
+# Inventory ETL: clean stock records, enrich them with warehouse metadata,
+# validate the result and export a partitioned summary.
+#
+# Generate the input data first:
+#   dataflow generate --rows 100000 --output examples/data --dirty-ratio 0.01
+# Then run:
+#   dataflow run examples/pipelines/inventory_etl.yaml
+name: inventory_etl
+description: Clean inventory records, enrich with warehouses, export regional stock value.
+version: 1
+
+variables:
+  data_dir: ../data          # relative to this file
+  output_dir: ../output
+
+settings:
+  backend: polars            # or duckdb
+  retries: 1
+  retry_delay_seconds: 0.5
+  fail_fast: true
+
+sources:
+  inventory:
+    path: ${data_dir}/inventory.parquet
+  warehouses:
+    path: ${data_dir}/warehouses.parquet
+
+steps:
+  clean_inventory:
+    description: Drop malformed rows and duplicates, normalise types.
+    input: inventory
+    operations:
+      - op: drop_nulls
+        columns: [sku, quantity]
+      - op: filter
+        expr: "quantity >= 0 AND sku LIKE 'SKU-%'"
+      - op: deduplicate
+        subset: [record_id]
+        keep: first
+      - op: derive
+        columns:
+          stock_value: "quantity * unit_cost"
+          needs_reorder: "quantity < reorder_level"
+
+  enriched_inventory:
+    input: clean_inventory
+    operations:
+      - op: join
+        right: warehouses
+        on: warehouse_id
+        how: inner
+      - op: select
+        columns: [record_id, sku, warehouse_id, region, status, quantity, unit_cost,
+                  stock_value, needs_reorder, last_updated]
+
+  regional_stock:
+    description: Stock value and reorder pressure per region and status.
+    sql: |
+      SELECT region,
+             status,
+             COUNT(*)                                   AS records,
+             SUM(quantity)                              AS total_units,
+             ROUND(SUM(stock_value), 2)                 AS stock_value,
+             SUM(CASE WHEN needs_reorder THEN 1 ELSE 0 END) AS reorder_items
+      FROM enriched_inventory
+      GROUP BY region, status
+      ORDER BY region, status
+    inputs: [enriched_inventory]
+
+quality:
+  - dataset: enriched_inventory
+    on_failure: fail
+    rules:
+      - type: not_null
+        columns: [sku, warehouse_id, quantity]
+      - type: unique
+        columns: [record_id]
+      - type: range
+        column: quantity
+        min: 0
+      - type: regex
+        column: sku
+        pattern: "SKU-[0-9]{6}"
+      - type: referential
+        column: warehouse_id
+        reference: warehouses
+        reference_column: warehouse_id
+      - type: allowed_values
+        column: status
+        values: [in_stock, reserved, damaged, in_transit]
+  - dataset: inventory
+    on_failure: warn          # report raw-data issues without blocking the run
+    rules:
+      - type: no_duplicates
+      - type: range
+        column: quantity
+        min: 0
+
+sinks:
+  enriched:
+    input: enriched_inventory
+    path: ${output_dir}/enriched_inventory
+    format: parquet
+    options:
+      compression: zstd
+      partition_by: [region]
+  summary:
+    input: regional_stock
+    path: ${output_dir}/regional_stock.csv

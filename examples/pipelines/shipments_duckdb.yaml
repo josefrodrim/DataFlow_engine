@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=../../configs/pipeline.schema.json
+# Shipment performance on the DuckDB backend: delivery lead times per carrier.
+#
+#   dataflow generate --rows 100000 --output examples/data
+#   dataflow run examples/pipelines/shipments_duckdb.yaml
+name: shipments_performance
+description: Carrier delivery performance computed with the DuckDB backend.
+
+variables:
+  data_dir: ../data
+  output_dir: ../output
+
+settings:
+  backend: duckdb
+
+sources:
+  shipments:
+    path: ${data_dir}/shipments.parquet
+
+steps:
+  delivered:
+    input: shipments
+    operations:
+      - op: filter
+        expr: "status = 'delivered' AND delivered_at IS NOT NULL"
+      - op: derive
+        columns:
+          lead_time_hours: "date_diff('second', shipped_at, delivered_at) / 3600.0"
+          cost_per_kg: "freight_cost / NULLIF(weight_kg, 0)"
+  carrier_performance:
+    input: delivered
+    operations:
+      - op: aggregate
+        group_by: [carrier, destination_region]
+        aggregations:
+          - {column: "*", func: count, alias: shipments}
+          - {column: lead_time_hours, func: mean, alias: avg_lead_time_hours}
+          - {column: lead_time_hours, func: median, alias: median_lead_time_hours}
+          - {column: cost_per_kg, func: mean, alias: avg_cost_per_kg}
+      - op: sort
+        by: [carrier, destination_region]
+
+quality:
+  - dataset: delivered
+    rules:
+      - type: range
+        column: lead_time_hours
+        min: 0
+      - type: not_null
+        columns: [carrier, destination_region]
+
+sinks:
+  performance:
+    input: carrier_performance
+    path: ${output_dir}/carrier_performance.json
