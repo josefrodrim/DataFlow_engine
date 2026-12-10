@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Documentation now separates implemented, CI-verified, unverified and pending
+  features (README status table, TASKS, ROADMAP).
+- `.gitignore` excludes local secret files (`.env*`, `*.pem`, `*.key`).
+
+### Known issues
+- GitHub Actions test jobs fail on Python 3.13 (all OSes). They pass on 3.12 in CI and
+  on 3.13 locally; the cause is not yet identified.
+
 ## [0.1.0] - 2026-12-10
 
 ### Added

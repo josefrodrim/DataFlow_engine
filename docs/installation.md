@@ -2,7 +2,8 @@
 
 ## Requirements
 
-- Python 3.12 or newer (tested on 3.12; CI also runs 3.13)
+- Python 3.12 or newer (verified in CI on 3.12 for Linux, macOS and Windows; 3.13 passes
+  locally on macOS but currently fails in CI)
 - macOS, Linux or Windows
 - Optional: Docker
 

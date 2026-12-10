@@ -9,6 +9,15 @@ DataFlow Engine is a conventional data processing tool. It contains no machine
 learning or AI functionality, and every dataset it generates is synthetic and
 non-personal.
 
+## Project status
+
+| Status | Scope |
+| --- | --- |
+| **Implemented and tested locally** | Ingestion, transformation (Polars + DuckDB), YAML pipelines, data quality, profiling, SQL engine, export, synthetic data generator, benchmarks, CLI, REST API, dashboard. 217 tests, 98% line coverage (macOS, Python 3.12 and 3.13). |
+| **Verified in GitHub Actions** | Lint (ruff + mypy), Docker build, and tests on Python 3.12 for Linux, macOS and Windows. |
+| **Unverified / open** | The Python 3.13 test jobs fail in CI on all three OSes. The same suite passes locally on Python 3.13.18 (macOS), and the root cause is not yet identified (see [TASKS.md](TASKS.md)). |
+| **Pending** | Optional Rust (PyO3/Maturin) extensions (milestone 8): not started, because no Rust toolchain was available. |
+
 ## Features
 
 | Area | What you get |
@@ -211,7 +220,10 @@ so run the benchmark on your own machine. This repository publishes no numbers. 
   JSON files and is not shared across API processes.
 - **Benchmarks** sample memory every 5 ms, so very short allocation spikes can be
   missed. CPU% is process CPU time divided by wall time.
-- **Rust extensions** (optional milestone) are not implemented yet; see [ROADMAP.md](ROADMAP.md).
+- **Rust extensions** (optional milestone 8) are not implemented; the project is pure
+  Python. See [ROADMAP.md](ROADMAP.md).
+- **Python 3.13 in CI** currently fails (cause under investigation); Python 3.12 is the
+  verified version.
 
 ## License
 

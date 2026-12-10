@@ -21,6 +21,12 @@ examples/output/
 data/
 output/
 
+# Local secrets
+.env
+.env.*
+*.pem
+*.key
+
 # OS / editors
 .DS_Store
 .idea/
